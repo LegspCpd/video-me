@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>播放</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="embed">
+<video id="v" controls playsinline preload="metadata"></video>
+<script>
+(function () {
+  var slug = new URLSearchParams(location.search).get('v') || '';
+  if (!/^[A-Za-z0-9_-]+$/.test(slug) || !('serviceWorker' in navigator)) return;
+  var v = document.getElementById('v');
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function () {
+    if (navigator.serviceWorker.controller) return;
+    return new Promise(function (done) {
+      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true });
+    });
+  }).then(function () {
+    v.src = 'video/' + slug + '/video.mp4';
+    v.load();
+  });
+})();
+</script>
+</body>
+</html>

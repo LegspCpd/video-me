@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>播放</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="layout">
+  <div id="side"></div>
+  <main>
+    <div class="watch">
+      <div class="watch-main">
+        <div class="player"><video id="v" controls playsinline preload="metadata"></video></div>
+        <h1 id="title">加载中…</h1>
+        <div class="channel-row">
+          <div class="avatar" id="avatar">Y</div>
+          <div><div class="channel-name">YouTube</div><div class="channel-sub">视频库</div></div>
+          <button class="subscribe">订阅</button>
+        </div>
+        <div class="actions">
+          <button class="pill" id="like">👍 喜欢</button>
+          <button class="pill">🔗 分享</button>
+          <button class="pill">⬇ 下载</button>
+        </div>
+        <div class="desc" id="desc"></div>
+      </div>
+      <aside class="recs" id="recs"></aside>
+    </div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+document.getElementById('top').innerHTML = topbar();
+document.getElementById('side').innerHTML = sidebar('');
+
+const slug = new URLSearchParams(location.search).get('v') || '';
+const v = document.getElementById('v');
+
+fetch('./videos.json').then(function (r) { return r.json(); }).then(function (list) {
+  const cur = list.find(function (x) { return x.slug === slug; }) || list[0];
+  document.title = cur.title + ' - YouTube';
+  document.getElementById('title').textContent = cur.title;
+  document.getElementById('avatar').textContent = cur.title.charAt(0);
+  document.getElementById('desc').innerHTML = '<b>' + (cur.size / 1073741824).toFixed(2) + ' GB · ' + cur.count + ' 片 · 50 MB 分片播放</b>' + cur.title;
+  document.getElementById('like').innerHTML = SVG.like + ' 喜欢';
+  document.getElementById('recs').innerHTML = '<h3 style="margin:0 0 12px">接下来播放</h3>' + list.filter(function (x) { return x.slug !== cur.slug; }).map(function (x) {
+    return '<a class="rec" href="play.html?v=' + encodeURIComponent(x.slug) + '">' +
+      '<div class="thumb"><img src="video/' + x.slug + '/thumb.jpg" alt="" loading="lazy"></div>' +
+      '<div><div class="t">' + x.title + '</div><div class="m">' + (x.duration || '--:--') + '</div></div></a>';
+  }).join('');
+
+  if (!/^[A-Za-z0-9_-]+$/.test(cur.slug) || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function () {
+    if (navigator.serviceWorker.controller) return;
+    return new Promise(function (done) {
+      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true });
+    });
+  }).then(function () {
+    v.src = 'video/' + cur.slug + '/video.mp4';
+    v.load();
+  });
+});
+</script>
+</body>
+</html>

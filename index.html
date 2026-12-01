@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YouTube</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="layout">
+  <div id="side"></div>
+  <main>
+    <div class="chips">
+      <button class="chip on">全部</button><button class="chip">音乐</button><button class="chip">游戏</button>
+      <button class="chip">体育</button><button class="chip">电影</button><button class="chip">直播</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+document.getElementById('top').innerHTML = topbar();
+document.getElementById('side').innerHTML = sidebar('home');
+
+fetch('./videos.json').then(function (r) { return r.json(); }).then(function (list) {
+  document.getElementById('grid').innerHTML = list.map(function (v) {
+    return '<a class="card" href="play.html?v=' + encodeURIComponent(v.slug) + '">' +
+      '<div class="thumb"><img src="video/' + v.slug + '/thumb.jpg" alt="" loading="lazy">' +
+      '<span class="dur">' + (v.duration || '--:--') + '</span></div>' +
+      '<div class="card-info"><div class="avatar">' + v.title.charAt(0) + '</div><div>' +
+      '<div class="card-title">' + v.title + '</div>' +
+      '<div class="card-meta">' + (v.size / 1073741824).toFixed(2) + ' GB · ' + v.count + ' 片</div>' +
+      '</div></div></a>';
+  }).join('');
+});
+</script>
+</body>
+</html>
