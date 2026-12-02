@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>搜索 - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="page-title" id="qTitle">搜索</div>
+    <div class="page-sub" id="qSub"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('');
+var q = LC.param('q').trim();
+var inputs = document.querySelectorAll('.search-form input');
+inputs.forEach(function (i) { i.value = q; });
+document.title = (q ? q + ' - ' : '') + '搜索 - LC';
+
+LC.videos().then(function (list) {
+  var rows = list;
+  if (q) {
+    var lower = q.toLowerCase();
+    rows = list.filter(function (v) {
+      return (v.title || '').toLowerCase().indexOf(lower) >= 0 ||
+        (v.category || '').toLowerCase().indexOf(lower) >= 0 ||
+        (v.desc || '').toLowerCase().indexOf(lower) >= 0;
+    });
+  }
+  document.getElementById('qTitle').textContent = q ? '“' + q + '” 的搜索结果' : '全部视频';
+  document.getElementById('qSub').textContent = rows.length ? '共 ' + rows.length + ' 个结果' : '';
+  document.getElementById('grid').innerHTML = rows.length
+    ? rows.map(LC.card).join('')
+    : LC.empty('🔍', '没有找到相关视频', q ? '换个关键词试试。' : '片单还是空的。', 'index.html', '回首页');
+});
+</script>
+</body>
+</html>

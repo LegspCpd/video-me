@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>喜欢的视频 - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="page-title">喜欢的视频</div>
+    <div class="page-sub" id="sub"></div>
+    <div id="content"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('liked');
+
+function render() {
+  var liked = LC.store('lc_likes') || [];
+  LC.videos().then(function (list) {
+    var map = {};
+    list.forEach(function (v) { map[v.slug] = v; });
+    var rows = liked.map(function (s) { return map[s]; }).filter(Boolean);
+    document.getElementById('sub').textContent = rows.length ? '共 ' + rows.length + ' 个视频' : '';
+    document.getElementById('content').innerHTML = rows.length
+      ? '<div class="grid">' + rows.map(LC.card).join('') + '</div>'
+      : LC.empty('👍', '还没有喜欢的视频', '在播放页点“喜欢”，视频会出现在这里。', 'index.html', '去看视频');
+  });
+}
+render();
+</script>
+</body>
+</html>

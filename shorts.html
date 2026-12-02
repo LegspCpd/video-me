@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shorts - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="page-title">Shorts</div>
+    <div class="page-sub">短视频</div>
+    <div id="content"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('shorts');
+LC.videos().then(function (list) {
+  document.getElementById('content').innerHTML = LC.empty('📱', '还没有 Shorts', '这个站只收录长视频，Shorts 暂时为空。', 'index.html', '回首页');
+});
+</script>
+</body>
+</html>

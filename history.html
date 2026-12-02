@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>历史记录 - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="page-title">历史记录</div>
+    <div class="page-sub" id="sub"></div>
+    <div id="content"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('history');
+
+function render() {
+  var hist = LC.store('lc_history') || [];
+  LC.videos().then(function (list) {
+    var map = {};
+    list.forEach(function (v) { map[v.slug] = v; });
+    var rows = hist.map(function (h) { return map[h.slug]; }).filter(Boolean);
+    document.getElementById('sub').textContent = rows.length ? '最近观看的 ' + rows.length + ' 个视频' : '';
+    if (!rows.length) {
+      document.getElementById('content').innerHTML = LC.empty('🕘', '还没有观看记录', '看过的视频会出现在这里。', 'index.html', '去看视频');
+      return;
+    }
+    document.getElementById('content').innerHTML =
+      '<div style="margin-bottom:16px"><button class="pill" id="clearBtn">清除全部历史记录</button></div>' +
+      '<div class="grid">' + rows.map(LC.card).join('') + '</div>';
+    document.getElementById('clearBtn').addEventListener('click', function () {
+      LC.store('lc_history', []);
+      LC.toast('历史记录已清除');
+      render();
+    });
+  });
+}
+render();
+</script>
+</body>
+</html>

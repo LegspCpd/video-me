@@ -3,29 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>播放</title>
+<title>观看 - LC</title>
+<link rel="icon" href="assets/favicon.png">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div id="top"></div>
-<div class="layout">
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
   <div id="side"></div>
   <main>
     <div class="watch">
       <div class="watch-main">
-        <div class="player"><video id="v" controls playsinline preload="metadata"></video></div>
+        <div class="player"><video id="v" controls playsinline preload="metadata" poster=""></video></div>
         <h1 id="title">加载中…</h1>
         <div class="channel-row">
-          <div class="avatar" id="avatar">Y</div>
-          <div><div class="channel-name">YouTube</div><div class="channel-sub">视频库</div></div>
-          <button class="subscribe">订阅</button>
+          <a class="avatar" href="channel.html" id="chAvatar">L</a>
+          <div class="channel-meta"><a class="channel-name" href="channel.html" id="chName">LC</a><div class="channel-sub" id="chSub">本地视频库</div></div>
+          <button class="btn-sub" id="subBtn">订阅</button>
+          <div class="watch-actions">
+            <button class="pill" id="likeBtn">喜欢</button>
+            <button class="pill" id="shareBtn">分享</button>
+            <button class="pill" id="embedBtn">嵌入</button>
+          </div>
         </div>
-        <div class="actions">
-          <button class="pill" id="like">👍 喜欢</button>
-          <button class="pill">🔗 分享</button>
-          <button class="pill">⬇ 下载</button>
+        <div class="desc collapsed" id="desc"></div>
+        <div class="comments">
+          <h2 id="cmTitle">评论</h2>
+          <div class="comment-form">
+            <div class="avatar">你</div>
+            <div class="fields">
+              <input type="text" id="cmInput" placeholder="添加评论…" maxlength="500">
+              <div class="send"><button class="primary" id="cmSend">评论</button></div>
+            </div>
+          </div>
+          <div id="cmList"></div>
         </div>
-        <div class="desc" id="desc"></div>
       </div>
       <aside class="recs" id="recs"></aside>
     </div>
@@ -33,26 +46,49 @@
 </div>
 <script src="assets/ui.js"></script>
 <script>
-document.getElementById('top').innerHTML = topbar();
-document.getElementById('side').innerHTML = sidebar('');
+LC.chrome('');
+var slug = LC.param('v') || '';
+var cur = null;
 
-const slug = new URLSearchParams(location.search).get('v') || '';
-const v = document.getElementById('v');
+LC.videos().then(function (list) {
+  if (!list.length) {
+    document.querySelector('.watch').innerHTML = LC.empty('📭', '还没有视频', '片单是空的。', 'index.html', '回首页');
+    return;
+  }
+  cur = list.find(function (x) { return x.slug === slug; }) || list[0];
+  if (cur.slug !== slug) history.replaceState(null, '', 'play.html?v=' + encodeURIComponent(cur.slug));
 
-fetch('./videos.json').then(function (r) { return r.json(); }).then(function (list) {
-  const cur = list.find(function (x) { return x.slug === slug; }) || list[0];
-  document.title = cur.title + ' - YouTube';
+  document.title = cur.title + ' - LC';
   document.getElementById('title').textContent = cur.title;
-  document.getElementById('avatar').textContent = cur.title.charAt(0);
-  document.getElementById('desc').innerHTML = '<b>' + (cur.size / 1073741824).toFixed(2) + ' GB · ' + cur.count + ' 片 · 50 MB 分片播放</b>' + cur.title;
-  document.getElementById('like').innerHTML = SVG.like + ' 喜欢';
-  document.getElementById('recs').innerHTML = '<h3 style="margin:0 0 12px">接下来播放</h3>' + list.filter(function (x) { return x.slug !== cur.slug; }).map(function (x) {
-    return '<a class="rec" href="play.html?v=' + encodeURIComponent(x.slug) + '">' +
-      '<div class="thumb"><img src="video/' + x.slug + '/thumb.jpg" alt="" loading="lazy"></div>' +
-      '<div><div class="t">' + x.title + '</div><div class="m">' + (x.duration || '--:--') + '</div></div></a>';
-  }).join('');
+  document.getElementById('v').poster = 'video/' + cur.slug + '/thumb.jpg';
+  document.getElementById('chName').textContent = LC.CFG.channel;
+  document.getElementById('chSub').textContent = list.length + ' 个视频';
+  var desc = document.getElementById('desc');
+  desc.innerHTML =
+    '<div class="desc-top">' + LC.fmtBytes(cur.size) + ' · ' + cur.count + ' 个分片 · ' + (cur.duration || '') + '</div>' +
+    '<div class="desc-body">' + LC.esc(cur.title) + '<br>本地视频库，按 50 MB 分片存储，通过 Service Worker 拼接播放。共 ' + cur.count + ' 个分片，总计 ' + LC.fmtBytes(cur.size) + '。</div>' +
+    '<span class="more">展开</span>';
+  var body = desc.querySelector('.desc-body');
+  var more = desc.querySelector('.more');
+  // 内容没超两行就不显示“展开”
+  if (body.scrollHeight <= body.clientHeight + 2) {
+    desc.classList.remove('collapsed');
+    more.style.display = 'none';
+  }
+  desc.addEventListener('click', function () {
+    if (more.style.display === 'none') return;
+    desc.classList.toggle('collapsed');
+    more.textContent = desc.classList.contains('collapsed') ? '展开' : '收起';
+  });
+
+  renderSub();
+  renderLike();
+  renderRecs(list, cur);
+  renderComments(cur.slug);
+  LC.addHistory(cur.slug);
 
   if (!/^[A-Za-z0-9_-]+$/.test(cur.slug) || !('serviceWorker' in navigator)) return;
+  var v = document.getElementById('v');
   navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function () {
     if (navigator.serviceWorker.controller) return;
     return new Promise(function (done) {
@@ -61,8 +97,118 @@ fetch('./videos.json').then(function (r) { return r.json(); }).then(function (li
   }).then(function () {
     v.src = 'video/' + cur.slug + '/video.mp4';
     v.load();
+  }).catch(function () {
+    LC.toast('播放器初始化失败，请刷新重试');
   });
 });
+
+function renderSub() {
+  var b = document.getElementById('subBtn');
+  function paint() {
+    var on = LC.isSubbed();
+    b.textContent = on ? '已订阅' : '订阅';
+    b.classList.toggle('on', on);
+  }
+  b.addEventListener('click', function () {
+    var on = LC.toggleSub();
+    paint();
+    LC.toast(on ? '已订阅 ' + LC.CFG.channel : '已取消订阅');
+  });
+  paint();
+}
+
+function renderLike() {
+  var b = document.getElementById('likeBtn');
+  var liked = (LC.store('lc_likes') || []);
+  function paint() {
+    var on = liked.indexOf(cur.slug) >= 0;
+    b.innerHTML = LC.I.like + ' <span>' + (on ? '已喜欢' : '喜欢') + '</span>';
+    b.classList.toggle('on', on);
+  }
+  b.addEventListener('click', function () {
+    var i = liked.indexOf(cur.slug);
+    if (i >= 0) liked.splice(i, 1); else liked.push(cur.slug);
+    LC.store('lc_likes', liked);
+    paint();
+    LC.toast(i >= 0 ? '已取消喜欢' : '已添加到喜欢');
+  });
+  paint();
+}
+
+document.getElementById('shareBtn').addEventListener('click', function () {
+  var url = location.origin + location.pathname + '?v=' + encodeURIComponent(cur.slug);
+  if (navigator.share) {
+    navigator.share({ title: cur.title, url: url }).catch(function () {});
+    return;
+  }
+  copy(url, '链接已复制');
+});
+document.getElementById('embedBtn').addEventListener('click', function () {
+  var url = location.origin + location.pathname.replace('play.html', 'embed.html') + '?v=' + encodeURIComponent(cur.slug);
+  var code = '<iframe src="' + url + '" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+  copy(code, '嵌入代码已复制');
+});
+function copy(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { LC.toast(msg); }, function () { LC.toast('复制失败'); });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); LC.toast(msg); } catch (e) { LC.toast('复制失败'); }
+    document.body.removeChild(ta);
+  }
+}
+
+function renderRecs(list, cur) {
+  var others = list.filter(function (x) { return x.slug !== cur.slug; });
+  document.getElementById('recs').innerHTML = '<h3>接下来播放</h3>' + (others.length
+    ? others.map(function (x) {
+        return '<a class="rec" href="play.html?v=' + encodeURIComponent(x.slug) + '">' +
+          '<div class="thumb"><img src="video/' + LC.esc(x.slug) + '/thumb.jpg" alt="" loading="lazy"></div>' +
+          '<div><div class="t">' + LC.esc(x.title) + '</div><div class="m">' + LC.esc(LC.CFG.channel) + ' · ' + LC.esc(x.duration || '') + '</div></div></a>';
+      }).join('')
+    : '<div class="side-note">暂无更多视频</div>');
+}
+
+function commentKey(s) { return 'lc_comments_' + s; }
+function renderComments(s) {
+  var list = LC.store(commentKey(s)) || [];
+  document.getElementById('cmTitle').textContent = '评论 ' + (list.length ? list.length : '');
+  document.getElementById('cmList').innerHTML = list.map(function (c, i) {
+    return '<div class="comment-item"><div class="avatar">' + LC.esc(c.name.charAt(0)) + '</div><div class="body">' +
+      '<div class="who">' + LC.esc(c.name) + '<span class="when">' + timeAgo(c.t) + '</span>' +
+      '<button class="del" data-i="' + i + '">删除</button></div>' +
+      '<div class="text">' + LC.esc(c.text) + '</div></div></div>';
+  }).join('');
+  document.querySelectorAll('#cmList .del').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var arr = LC.store(commentKey(s)) || [];
+      arr.splice(Number(b.dataset.i), 1);
+      LC.store(commentKey(s), arr);
+      renderComments(s);
+    });
+  });
+}
+document.getElementById('cmSend').addEventListener('click', function () {
+  var inp = document.getElementById('cmInput');
+  var text = inp.value.trim();
+  if (!text) { LC.toast('写点什么再发'); return; }
+  var arr = LC.store(commentKey(cur.slug)) || [];
+  arr.unshift({ name: '你', text: text, t: Date.now() });
+  LC.store(commentKey(cur.slug), arr.slice(0, 200));
+  inp.value = '';
+  renderComments(cur.slug);
+});
+document.getElementById('cmInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') document.getElementById('cmSend').click();
+});
+function timeAgo(t) {
+  var s = Math.floor((Date.now() - t) / 1000);
+  if (s < 60) return '刚刚';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+  return Math.floor(s / 86400) + ' 天前';
+}
 </script>
 </body>
 </html>

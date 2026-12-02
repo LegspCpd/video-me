@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订阅内容 - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="page-title">订阅内容</div>
+    <div class="page-sub" id="sub"></div>
+    <div id="content"></div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('subs');
+var subbed = LC.isSubbed();
+document.getElementById('sub').textContent = subbed ? '你订阅的频道的最新视频' : '';
+
+LC.videos().then(function (list) {
+  document.getElementById('content').innerHTML = subbed
+    ? '<div class="grid">' + list.map(LC.card).join('') + '</div>'
+    : LC.empty('📺', '还没有订阅频道', '订阅后，这里会显示最新视频。', 'channel.html', '去频道页');
+});
+</script>
+</body>
+</html>

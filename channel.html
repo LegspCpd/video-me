@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>频道 - LC</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="top"></div>
+<div class="shell">
+  <div id="backdrop" class="drawer-backdrop"></div>
+  <div id="side"></div>
+  <main>
+    <div class="channel-banner"></div>
+    <div class="channel-head">
+      <div class="avatar">L</div>
+      <div class="who">
+        <h1>LC</h1>
+        <div class="stats" id="stats"></div>
+      </div>
+      <button class="btn-sub" id="subBtn">订阅</button>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="home">首页</button>
+      <button class="tab" data-tab="videos">视频</button>
+      <button class="tab" data-tab="about">简介</button>
+    </div>
+    <div id="tabHome"></div>
+    <div id="tabVideos" hidden><div class="grid" id="grid"></div></div>
+    <div id="tabAbout" hidden>
+      <div class="desc" style="cursor:default">
+        <div class="desc-top">关于 LC</div>
+        <div class="desc-body">本地视频库。视频按 50 MB 分片存储，通过 Service Worker 拼接成可拖动进度的播放流，纯静态部署。</div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/ui.js"></script>
+<script>
+LC.chrome('channel');
+
+var all = [];
+LC.videos().then(function (list) {
+  all = list;
+  document.getElementById('stats').textContent = list.length + ' 个视频 · ' + LC.fmtBytes(list.reduce(function (a, v) { return a + (v.size || 0); }, 0)) + ' · ' + LC.CFG.handle;
+  document.getElementById('grid').innerHTML = list.length
+    ? list.map(LC.card).join('')
+    : LC.empty('📭', '频道还没有视频', '片单为空。', 'index.html', '回首页');
+
+  // 首页 tab：最新一个视频 + 热门列表
+  var featured = list[0];
+  document.getElementById('tabHome').innerHTML = featured
+    ? '<div class="channel-feature">' +
+        '<div><a href="play.html?v=' + encodeURIComponent(featured.slug) + '"><div class="player"><img src="video/' + LC.esc(featured.slug) + '/thumb.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div></a>' +
+        '<h1 style="font-size:18px;margin:10px 0 4px">' + LC.esc(featured.title) + '</h1>' +
+        '<div class="card-meta"><span>LC</span><span>' + LC.esc(featured.duration || '') + '</span><span>' + LC.fmtBytes(featured.size) + '</span></div></div>' +
+        '<div><h3 style="font-size:16px;margin:0 0 12px">最新视频</h3>' + list.slice(1).map(function (v) {
+          return '<a class="rec" href="play.html?v=' + encodeURIComponent(v.slug) + '"><div class="thumb"><img src="video/' + LC.esc(v.slug) + '/thumb.jpg" alt=""></div><div><div class="t">' + LC.esc(v.title) + '</div><div class="m">' + LC.esc(v.duration || '') + '</div></div></a>';
+        }).join('') + (list.length < 2 ? '<div class="side-note">暂无更多视频</div>' : '') + '</div>' +
+      '</div>'
+    : LC.empty('📭', '频道还没有视频', '片单为空。', 'index.html', '回首页');
+});
+
+var tabs = document.querySelectorAll('.tab');
+tabs.forEach(function (t) {
+  t.addEventListener('click', function () {
+    tabs.forEach(function (x) { x.classList.remove('on'); });
+    t.classList.add('on');
+    document.getElementById('tabHome').hidden = t.dataset.tab !== 'home';
+    document.getElementById('tabVideos').hidden = t.dataset.tab !== 'videos';
+    document.getElementById('tabAbout').hidden = t.dataset.tab !== 'about';
+  });
+});
+
+var sub = document.getElementById('subBtn');
+function paintSub() {
+  var on = LC.isSubbed();
+  sub.textContent = on ? '已订阅' : '订阅';
+  sub.classList.toggle('on', on);
+}
+sub.addEventListener('click', function () {
+  var on = LC.toggleSub();
+  paintSub();
+  LC.toast(on ? '已订阅' : '已取消订阅');
+});
+paintSub();
+</script>
+</body>
+</html>
