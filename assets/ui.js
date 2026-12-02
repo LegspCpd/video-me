@@ -13,7 +13,7 @@ const SVG = {
 function topbar() {
   return '<header class="topbar">' +
     '<button class="icon-btn" aria-label="菜单">' + SVG.menu + '</button>' +
-    '<a class="logo" href="index.html"><span class="logo-mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>YouTube<sup>HK</sup></a>' +
+    '<a class="logo" href="index.html"><img src="assets/logo.png" alt="LC"></a>' +
     '<form class="search" onsubmit="return false"><input placeholder="搜索" aria-label="搜索"><button aria-label="搜索">' + SVG.search + '</button></form>' +
     '<button class="mic" aria-label="语音搜索"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2z"/></svg></button>' +
     '<div class="top-right"><button class="icon-btn" aria-label="创建">＋</button><button class="icon-btn" aria-label="通知">🔔</button><div class="avatar">A</div></div>' +
