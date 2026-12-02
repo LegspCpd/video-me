@@ -132,7 +132,7 @@
     var menuBtn = qs('#menuBtn');
     if (menuBtn && sidebarEl) {
       menuBtn.addEventListener('click', function () {
-        if (window.innerWidth > 1100) {
+        if (window.innerWidth > 900) {
           // 宽屏：折叠/展开侧栏
           var collapsed = sidebarEl.classList.toggle('collapsed');
           try { localStorage.setItem('lc_side_collapsed', collapsed ? '1' : '0'); } catch (e) {}
@@ -141,7 +141,7 @@
         sidebarEl.classList.toggle('drawer-open');
         if (backdrop) backdrop.classList.toggle('show');
       });
-      if (window.innerWidth > 1100) {
+      if (window.innerWidth > 900) {
         try {
           if (localStorage.getItem('lc_side_collapsed') === '1') sidebarEl.classList.add('collapsed');
         } catch (e) {}
